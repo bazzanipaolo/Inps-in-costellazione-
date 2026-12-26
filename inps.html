@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<!--
+  produzionilibere - NETART open source
+  Copyright (c) 2026 produzionilibere
+  Licenza MIT: puoi copiare, modificare, pubblicare e riusare questo codice, anche a scopo
+  commerciale, purche' mantieni questo avviso di copyright e il testo della licenza (file LICENSE).
+  Il codice e' fornito "cosi' com'e'", senza alcuna garanzia.
+
+  OPERA ARTISTICA INDIPENDENTE, NON UFFICIALE E NON AFFILIATA ALL'INPS.
+  Dati: catalogo INPS Open Data (opendata.inps.it), licenza IODL 2.0 (http://www.dati.gov.it/iodl/2.0/).
+  Usa la libreria Three.js (licenza MIT), caricata da unpkg.com.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Costellazioni dei dati - opera artistica sul catalogo INPS Open Data</title>
+<style>
+  html, body { margin:0; height:100%; background:#05060f; overflow:hidden; overscroll-behavior:none;
+    font-family:Georgia,'Times New Roman',serif; color:#e8e4f5; -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  canvas { display:block; touch-action:none; }
+  button { font-family:inherit; }
+  #title { position:fixed; top:12px; left:16px; right:112px; pointer-events:none; text-shadow:0 0 12px #000; }
+  #title h1 { margin:0; font-size:clamp(16px,4.8vw,24px); letter-spacing:4px; font-weight:normal; color:#fff; }
+  #title small { display:block; margin-top:4px; font:10px/1.4 'Courier New',monospace; letter-spacing:2px; color:#5ef0d0; }
+  #status { margin-top:6px; font:11px/1.4 'Courier New',monospace; letter-spacing:1px; color:#ffcf6b; }
+  .round { position:fixed; top:12px; width:42px; height:42px; border-radius:50%; font-size:18px; color:#fff; cursor:pointer;
+    background:rgba(8,10,24,.7); border:1px solid #ffcf6b; box-shadow:0 0 10px #ffcf6b44; }
+  #aboutBtn { right:12px; } #homeBtn { right:62px; }
+  #hint { position:fixed; bottom:6px; width:100%; text-align:center; font:9px 'Courier New',monospace; letter-spacing:1.5px;
+    opacity:.6; pointer-events:none; padding:0 10px; box-sizing:border-box; }
+  #chips { position:fixed; left:0; right:0; bottom:20px; display:flex; gap:8px; overflow-x:auto; padding:6px 12px;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  #chips::-webkit-scrollbar { display:none; }
+  .chip { flex:none; padding:9px 13px; font-size:12px; color:#fff; white-space:nowrap; cursor:pointer;
+    background:rgba(8,10,24,.78); border:1px solid #ffcf6b; border-radius:20px; }
+  .chip.on { background:#ffcf6b; color:#05060f; }
+  #info { position:fixed; left:50%; bottom:78px; transform:translateX(-50%); width:min(440px,92vw); box-sizing:border-box; display:none;
+    padding:10px 12px; background:rgba(8,10,24,.9); border:1px solid #ffcf6b; box-shadow:0 0 16px #ffcf6b55; }
+  #info .th { font:10px 'Courier New',monospace; letter-spacing:2px; color:#5ef0d0; margin-bottom:4px; }
+  #info .tt { font-size:14px; line-height:1.35; margin-bottom:8px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  #read { padding:9px 14px; font-size:12px; letter-spacing:2px; color:#05060f; background:#ffcf6b; border:0; cursor:pointer; }
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,4,12,.84); z-index:30; }
+  .box { position:relative; width:min(560px,92vw); max-height:86vh; overflow:auto; box-sizing:border-box; padding:22px 24px;
+    background:#0a0c1c; border:1px solid #ffcf6b; box-shadow:0 0 30px #ffcf6b44; line-height:1.55; -webkit-user-select:text; user-select:text; }
+  .box h2 { margin:0 0 10px; font-weight:normal; letter-spacing:2px; color:#ffcf6b; font-size:19px; }
+  .box .th { font:11px 'Courier New',monospace; letter-spacing:2px; color:#5ef0d0; margin:0 0 12px; }
+  .box a { color:#5ef0d0; }
+  .box button.big { margin:6px 8px 0 0; padding:11px 14px; font-size:12px; letter-spacing:2px; color:#fff; background:transparent; border:1px solid #ffcf6b; cursor:pointer; }
+  .x { position:absolute; top:6px; right:12px; font-size:22px; color:#ffcf6b; cursor:pointer; padding:6px; }
+</style>
+</head>
+<body>
+<div id="title"><h1>COSTELLAZIONI DEI DATI</h1><small>CATALOGO INPS OPEN DATA · OPERA ARTISTICA NON UFFICIALE</small><div id="status"></div></div>
+<button class="round" id="homeBtn" title="Torna alla vista generale">↺</button>
+<button class="round" id="aboutBtn" title="Informazioni">i</button>
+<div id="info"><div class="th" id="iTheme"></div><div class="tt" id="iTitle"></div><button id="read">LEGGI ▸</button></div>
+<div id="chips"></div>
+<div id="hint">1 DITO: GIRA · 2 DITA: ZOOM · TOCCA UNA STELLA · DOPPIO TOCCO: RESET</div>
+
+<div class="overlay" id="msg"><div class="box">
+  <h2>Catalogo non raggiungibile</h2>
+  <p id="msgText"></p>
+  <button class="big" id="retry">RIPROVA</button><button class="big" id="demo">VEDI LA DEMO</button>
+</div></div>
+
+<div class="overlay" id="about"><div class="box"><span class="x" id="aboutX">✕</span>
+  <h2>Informazioni</h2>
+  <p>Ogni stella è un dataset del <b>catalogo INPS Open Data</b>, scelto a caso. Le stelle dello stesso tema formano una costellazione.</p>
+  <p><b>Fonte dei dati:</b> INPS Open Data (opendata.inps.it), licenza <a href="http://www.dati.gov.it/iodl/2.0/" target="_blank" rel="noopener">IODL 2.0</a>. Si leggono solo le schede del catalogo (titolo, descrizione, formati), mai dati personali.</p>
+  <p><b>Questa è un'opera artistica indipendente, non ufficiale e non affiliata all'INPS.</b> Non è un servizio dell'Istituto, non usa il suo logo e non chiede mai dati personali, credenziali o pagamenti. Per informazioni e servizi ufficiali vai su <a href="https://www.inps.it" target="_blank" rel="noopener">inps.it</a>.</p>
+  <p><small>Codice open source con licenza MIT.</small></p>
+</div></div>
+
+<div class="overlay" id="reader"><div class="box"><span class="x" id="readerX">✕</span><div id="content"></div></div></div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+// ====== CONFIGURAZIONE ======
+const INPS_API = 'https://opendata.inps.it/opendata/api/3/action/';
+const INPS_PAGE = 'https://www.inps.it/it/it/dati-e-bilanci/open-data/scarica-gli-open-data.html';
+const MAX_SETS = 36;        // quanti dataset pescare a caso dal catalogo
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function seeded(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+
+// ====== DATI: CATALOGO INPS OPEN DATA ======
+function inpsCall(action, params) {
+  const qs = params ? '?' + new URLSearchParams(params) : '';
+  return fetch(INPS_API + action + qs).then(r => r.json()).catch(() => new Promise((resolve, reject) => {   // ripiego: JSONP
+    const cb = 'inpsCb' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    window[cb] = d => { resolve(d); s.remove(); delete window[cb]; };
+    s.onerror = () => { reject(new Error('inps')); s.remove(); };
+    s.src = INPS_API + action + '?' + new URLSearchParams(Object.assign({}, params || {}, { callback: cb }));
+    document.body.appendChild(s);
+  }));
+}
+function toSet(p) {
+  const grp = p.groups && p.groups[0] ? (p.groups[0].display_name || p.groups[0].title || p.groups[0].name) : null;
+  const tag = !grp && p.tags && p.tags[0] ? (p.tags[0].display_name || p.tags[0].name) : null;
+  return { title: p.title, notes: String(p.notes || '').replace(/\s+/g, ' ').trim(),
+    license: p.license_title || p.license_id || 'IODL 2.0', modified: p.metadata_modified || '',
+    formats: [...new Set((p.resources || []).map(r => String(r.format || '').toUpperCase()).filter(Boolean))],
+    theme: grp || tag || 'Altri dati' };
+}
+async function loadCatalog(onProgress) {
+  const d = await inpsCall('package_list');
+  const ids = ((d && d.result) || []).slice().sort(() => Math.random() - 0.5).slice(0, MAX_SETS);
+  const out = [];
+  for (let i = 0; i < ids.length; i += 6) {                  // a gruppi di 6, per non sovraccaricare il server
+    const part = await Promise.all(ids.slice(i, i + 6).map(id => inpsCall('package_show', { id }).then(r => r && r.result).catch(() => null)));
+    part.forEach(p => { if (p && p.title) out.push(toSet(p)); });
+    if (onProgress) onProgress(out.length, ids.length);
+  }
+  return out;
+}
+// dati INVENTATI, solo per vedere l'interfaccia quando il catalogo non e' raggiungibile
+function demoSets() {
+  const themes = ['Esempio · Lavoro', 'Esempio · Famiglia', 'Esempio · Previdenza', 'Esempio · Statistiche'], out = [];
+  for (let i = 0; i < 28; i++) out.push({ title:'Dataset di esempio n. ' + (i + 1), theme:themes[i % 4],
+    notes:'Dato inventato per mostrare l\'interfaccia. Non proviene dall\'INPS.', license:'(esempio)', modified:'',
+    formats:[['CSV'], ['CSV', 'XML'], ['JSON'], ['CSV', 'JSON', 'XML']][i % 4] });
+  return out;
+}
+
+// ====== SCENA ======
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05060f);
+scene.fog = new THREE.FogExp2(0x05060f, 0.006);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 600);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
+function radialTex(draw) { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); return new THREE.CanvasTexture(c); }
+const glowTex = radialTex(g => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const ringTex = radialTex(g => { g.strokeStyle = '#ffcf6b'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 52, 0, TAU); g.stroke(); });
+{
+  const n = 900, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, t = Math.random() * TAU, s = Math.sqrt(1 - u * u), r = 150 + Math.random() * 100;
+    a[i*3] = r * s * Math.cos(t); a[i*3+1] = r * u; a[i*3+2] = r * s * Math.sin(t);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color:0xcfd8ff, size:1.6, sizeAttenuation:false, fog:false, transparent:true, opacity:0.8 })));
+}
+const skyGroup = new THREE.Group(); scene.add(skyGroup);
+const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map:ringTex, transparent:true, depthTest:false, depthWrite:false }));
+ring.visible = false; ring.scale.set(3, 3, 1); scene.add(ring);
+
+// ====== COSTELLAZIONI ======
+const stars = [], themes = [];
+let selected = -1, activeTheme = -1, demoMode = false;
+function disposeObj(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); }
+function clearSky() {
+  skyGroup.children.slice().forEach(o => { skyGroup.remove(o); disposeObj(o); });
+  stars.length = 0; themes.length = 0; selected = -1; activeTheme = -1; ring.visible = false; $('info').style.display = 'none';
+}
+function buildSky(list) {
+  clearSky();
+  const names = [...new Set(list.map(s => s.theme))], K = names.length;
+  names.forEach((name, k) => {
+    const color = new THREE.Color().setHSL((k / K + 0.08) % 1, 0.75, 0.62);
+    const center = new THREE.Vector3();
+    if (K > 1) {
+      const y = 1 - 2 * (k + 0.5) / K, r = Math.sqrt(1 - y * y), a = k * 2.399963;
+      center.set(Math.cos(a) * r * 17, y * 13, Math.sin(a) * r * 17);   // i temi sono distribuiti su una sfera
+    }
+    const neb = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color, transparent:true, opacity:0.16, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }));
+    neb.position.copy(center); neb.scale.set(16, 16, 1); skyGroup.add(neb);
+    themes.push({ name, color, center, members:[], neb, lines:null });
+  });
+  list.forEach((s, i) => {
+    const ti = names.indexOf(s.theme), th = themes[ti], rr = seeded(hash(s.title + i));
+    const dir = new THREE.Vector3(rr() * 2 - 1, rr() * 2 - 1, rr() * 2 - 1).normalize();
+    const g = new THREE.Group(); g.position.copy(th.center).addScaledVector(dir, Math.cbrt(rr()) * 4.6);
+    const size = 0.24 + 0.05 * Math.min(5, s.formats.length);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(size, 14, 10),
+      new THREE.MeshBasicMaterial({ color:th.color.clone().lerp(new THREE.Color(0xffffff), 0.35), transparent:true }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:th.color, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
+    glow.scale.set(2.6, 2.6, 1);
+    const pick = new THREE.Mesh(new THREE.SphereGeometry(1.0, 8, 6), new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false }));
+    pick.userData = { star:i };
+    g.add(core, glow, pick); skyGroup.add(g);
+    const st = { set:s, theme:ti, g, core, glow, pick, ph:rr() * TAU };
+    stars.push(st); th.members.push(st);
+  });
+  themes.forEach(th => {                         // le linee uniscono ogni stella alla piu' vicina gia' collegata
+    const pts = [];
+    th.members.forEach((m, i) => {
+      if (!i) return;
+      let best = null, bd = 1e9;
+      for (let j = 0; j < i; j++) { const d = m.g.position.distanceTo(th.members[j].g.position); if (d < bd) { bd = d; best = th.members[j]; } }
+      pts.push(m.g.position.clone(), best.g.position.clone());
+    });
+    if (pts.length) {
+      th.lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color:th.color, transparent:true, opacity:0.45 }));
+      skyGroup.add(th.lines);
+    }
+  });
+  buildChips();
+  $('status').textContent = (demoMode ? 'DEMO · dati inventati, non INPS' : list.length + ' dataset · ' + themes.length + ' temi · scelti a caso');
+  resetView();
+}
+function buildChips() {
+  const box = $('chips'); box.innerHTML = '';
+  const mk = (label, color, idx) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = label; b.style.borderColor = color;
+    b.onclick = () => highlight(idx); b.dataset.idx = idx; return b;
+  };
+  box.appendChild(mk('TUTTE', '#ffcf6b', -1));
+  themes.forEach((t, k) => box.appendChild(mk(t.name, '#' + t.color.getHexString(), k)));
+  markChip();
+}
+function markChip() { Array.from($('chips').children).forEach(b => { b.className = 'chip' + (Number(b.dataset.idx) === activeTheme ? ' on' : ''); }); }
+function highlight(idx) {                         // evidenzia un tema e ci vola sopra
+  activeTheme = idx;
+  stars.forEach(s => { const dim = idx >= 0 && s.theme !== idx; s.core.material.opacity = dim ? 0.2 : 1; s.glow.material.opacity = dim ? 0.08 : 1; });
+  themes.forEach((t, k) => { const dim = idx >= 0 && k !== idx; t.neb.material.opacity = dim ? 0.04 : 0.16; if (t.lines) t.lines.material.opacity = dim ? 0.05 : 0.45; });
+  if (idx >= 0) { goalLook.copy(themes[idx].center); radiusGoal = 15; } else { goalLook.set(0, 0, 0); radiusGoal = defRadius(); }
+  markChip();
+}
+function select(i) {
+  selected = i;
+  if (i < 0) { ring.visible = false; $('info').style.display = 'none'; return; }
+  const s = stars[i].set;
+  ring.visible = true; ring.position.copy(stars[i].g.position);
+  $('iTheme').textContent = s.theme.toUpperCase(); $('iTitle').textContent = s.title;
+  $('info').style.display = 'block'; buzz(10);
+}
+function openSet(i) {
+  const s = stars[i].set;
+  $('content').innerHTML = '<h2>' + esc(s.title) + '</h2><p class="th">' + esc(s.theme.toUpperCase()) + '</p>' +
+    '<p>' + esc(s.notes || '(nessuna descrizione)') + '</p>' +
+    (s.formats.length ? '<p>Formati: ' + esc(s.formats.join(', ')) + '</p>' : '') +
+    '<p><small>Licenza: ' + esc(s.license) + ' (<a href="http://www.dati.gov.it/iodl/2.0/" target="_blank" rel="noopener">IODL 2.0</a>)' +
+    (s.modified ? ' · aggiornato il ' + esc(new Date(s.modified).toLocaleDateString('it-IT')) : '') + '</small></p>' +
+    (demoMode ? '<p><b>DEMO:</b> dato inventato, non proviene dall\'INPS.</p>'
+              : '<p><a href="' + INPS_PAGE + '" target="_blank" rel="noopener">Apri il catalogo INPS Open Data ↗</a></p>') +
+    '<p><small>Fonte: INPS Open Data. Interpretazione artistica non ufficiale e non affiliata all\'INPS.</small></p>';
+  $('reader').style.display = 'flex';
+}
+$('read').onclick = () => { if (selected >= 0) openSet(selected); };
+$('readerX').onclick = () => { $('reader').style.display = 'none'; };
+$('reader').addEventListener('click', e => { if (e.target === $('reader')) $('reader').style.display = 'none'; });
+$('aboutBtn').onclick = () => { $('about').style.display = 'flex'; };
+$('aboutX').onclick = () => { $('about').style.display = 'none'; };
+$('about').addEventListener('click', e => { if (e.target === $('about')) $('about').style.display = 'none'; });
+$('homeBtn').onclick = () => resetView();
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('reader').style.display = 'none'; $('about').style.display = 'none'; select(-1); } });
+
+// ====== CAMERA E COMANDI TOUCH ======
+const ZERO = new THREE.Vector3(0, 0, 0);
+const defRadius = () => innerWidth < innerHeight ? 50 : 38;
+let theta = 0.5, phi = 1.15, radius = defRadius(), radiusGoal = radius, vTheta = 0, vPhi = 0, idle = 0;
+const camLook = new THREE.Vector3(), goalLook = new THREE.Vector3();
+function resetView() { theta = 0.5; phi = 1.15; goalLook.set(0, 0, 0); radiusGoal = defRadius(); activeTheme = -1; if (stars.length) highlight(-1); }
+const ptrs = new Map();
+let mode = null, moveDist = 0, downTime = 0, tapX = 0, tapY = 0, pinchDist = 0, lastTapT = 0, lastTapX = 0, lastTapY = 0;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY }); idle = 0;
+  if (ptrs.size === 2) {
+    mode = 'pinch'; const v = [...ptrs.values()]; pinchDist = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); return;
+  }
+  if (ptrs.size > 2) return;
+  mode = 'orbit'; moveDist = 0; downTime = performance.now(); tapX = e.clientX; tapY = e.clientY; vTheta = 0; vPhi = 0;
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; idle = 0;
+  if (mode === 'pinch' && ptrs.size === 2) {
+    const v = [...ptrs.values()], d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
+    if (pinchDist > 0 && d > 0) { radius = clamp(radius * pinchDist / d, 4, 90); radiusGoal = radius; }
+    pinchDist = d; return;
+  }
+  moveDist += Math.abs(dx) + Math.abs(dy);
+  if (mode === 'orbit') { vTheta = -dx * 0.006; vPhi = -dy * 0.006; theta += vTheta; phi = clamp(phi + vPhi, 0.2, Math.PI - 0.2); }
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 0) {
+    if (mode === 'orbit' && moveDist < 8 && performance.now() - downTime < 500) tapAt(tapX, tapY);
+    mode = null;
+  }
+}
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('wheel', e => { radius = clamp(radius * (1 + e.deltaY * 0.001), 4, 90); radiusGoal = radius; }, { passive:true });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+function tapAt(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(stars.map(s => s.pick))[0];
+  if (hit && hit.object && hit.object.userData && typeof hit.object.userData.star === 'number') { select(hit.object.userData.star); return; }
+  if (selected >= 0) { select(-1); return; }
+  const now = performance.now();
+  if (now - lastTapT < 320 && Math.hypot(x - lastTapX, y - lastTapY) < 40) { resetView(); lastTapT = 0; }
+  else { lastTapT = now; lastTapX = x; lastTapY = y; }
+}
+
+// ====== AVVIO E CARICAMENTO ======
+function showMsg(text) { $('msgText').textContent = text; $('msg').style.display = 'flex'; }
+async function start() {
+  demoMode = false; $('status').textContent = 'Carico il catalogo INPS Open Data…';
+  let list = [];
+  try { list = await loadCatalog((n, m) => { $('status').textContent = 'Carico il catalogo… ' + n + '/' + m; }); } catch (e) { list = []; }
+  if (list.length) buildSky(list);
+  else {
+    $('status').textContent = 'Catalogo non raggiungibile';
+    showMsg('Non riesco a leggere il catalogo dell\'INPS da questo browser: il sito potrebbe bloccare le richieste da pagine esterne, oppure essere momentaneamente offline. Puoi riprovare, oppure vedere una demo con dati inventati (non INPS).');
+  }
+}
+$('retry').onclick = () => { $('msg').style.display = 'none'; start(); };
+$('demo').onclick = () => { $('msg').style.display = 'none'; demoMode = true; buildSky(demoSets()); };
+
+// ====== LOOP ======
+let T = 0, last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now; T += dt; idle += dt;
+  if (mode !== 'orbit') { theta += vTheta; phi = clamp(phi + vPhi, 0.2, Math.PI - 0.2); vTheta *= 0.94; vPhi *= 0.94; } else { vTheta *= 0.8; vPhi *= 0.8; }
+  if (ptrs.size === 0 && idle > 3 && activeTheme < 0) theta += 0.03 * dt;
+  camLook.lerp(goalLook, 0.07); radius += (radiusGoal - radius) * 0.07;
+  camera.position.set(camLook.x + radius * Math.sin(phi) * Math.sin(theta), camLook.y + radius * Math.cos(phi), camLook.z + radius * Math.sin(phi) * Math.cos(theta));
+  camera.lookAt(camLook);
+  stars.forEach(s => { const k = 2.6 * (1 + 0.18 * Math.sin(T * 1.3 + s.ph)); s.glow.scale.set(k, k, 1); });
+  if (selected >= 0 && stars[selected]) { ring.position.copy(stars[selected].g.position); const k = 3 + 0.3 * Math.sin(T * 3); ring.scale.set(k, k, 1); }
+  renderer.render(scene, camera);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  if (!ptrs.size && activeTheme < 0) radiusGoal = defRadius();
+});
+requestAnimationFrame(animate);
+start();
+</script>
+</body>
+</html>
